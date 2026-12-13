@@ -3,14 +3,13 @@ import { Link } from "react-router-dom";
 import tools, { getToolLink } from "../data/tools";
 import {
   getActivityData,
-  getSavedTools,
-  toggleSavedTool,
   clearRecentLog,
   clearActivity,
   logToolOpen,
   finishToolVisit,
 } from "../components/util/activityTracker";
 import { getRecommendations, isUsefulLogEntry, formatDuration } from "../components/util/recommendationEngine";
+import { useTools } from "../context/useTools";
 import "./Recommendations.css";
 
 const SLICE_COLORS = ["#c9765a", "#3b82f6", "#10b981", "#a855f7", "#f59e0b", "#6b7280"];
@@ -37,15 +36,16 @@ function BarRow({ label, percent, color, animate }) {
 function Donut({ items, totalSeconds, animate }) {
   const radius = 48;
   const circumference = 2 * Math.PI * radius;
-  let offset = 0;
+  const lengths = items.map((item) => (item.seconds / totalSeconds) * circumference);
 
   return (
     <div className="rec-donut-wrap">
       <svg className="rec-donut" viewBox="0 0 120 120" role="img" aria-label="Time spent per tool">
         <circle className="rec-donut-ring" cx="60" cy="60" r={radius} />
         {items.map((item, i) => {
-          const length = (item.seconds / totalSeconds) * circumference;
-          const circle = (
+          const length = lengths[i];
+          const offset = lengths.slice(0, i).reduce((sum, value) => sum + value, 0);
+          return (
             <circle
               key={item.name}
               className="rec-donut-slice"
@@ -57,8 +57,6 @@ function Donut({ items, totalSeconds, animate }) {
               strokeDashoffset={-offset}
             />
           );
-          offset += length;
-          return circle;
         })}
         <text className="rec-donut-total" x="60" y="58" textAnchor="middle">{formatDuration(totalSeconds)}</text>
         <text className="rec-donut-sub" x="60" y="74" textAnchor="middle">total</text>
@@ -94,16 +92,14 @@ function KpiCard({ icon, label, value, badge, isUp }) {
 const trend = (diff) => `${diff >= 0 ? "↑" : "↓"} ${Math.abs(diff)}`;
 
 function Recommendations() {
-  const [activity, setActivity] = useState(getActivityData);
-  const [savedTools, setSavedTools] = useState(getSavedTools);
+  // If you land here right after visiting a tool, record that visit first
+  const [activity, setActivity] = useState(() => {
+    finishToolVisit();
+    return getActivityData();
+  });
+  const { savedNames: savedTools, toggleSave, clearSaved } = useTools();
   const [rangeDays, setRangeDays] = useState(7);
   const [animate, setAnimate] = useState(false);
-
-  // If you land here right after visiting a tool, record that visit first
-  useEffect(() => {
-    finishToolVisit();
-    setActivity(getActivityData());
-  }, []);
 
   // Bars start at 0 and grow once the page has mounted
   useEffect(() => {
@@ -116,7 +112,6 @@ function Recommendations() {
     const onFocus = () => {
       finishToolVisit(); // adds the time spent on the tool you just visited
       setActivity(getActivityData());
-      setSavedTools(getSavedTools());
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
@@ -129,7 +124,6 @@ function Recommendations() {
 
   function reload() {
     setActivity(getActivityData());
-    setSavedTools(getSavedTools());
   }
 
   function handleClearHistory() {
@@ -140,6 +134,7 @@ function Recommendations() {
   function handleReset() {
     if (!window.confirm("Reset all your activity and saved tools?")) return;
     clearActivity();
+    clearSaved();
     reload();
   }
 
@@ -305,7 +300,7 @@ function Recommendations() {
                       )}
                       <button
                         className={`rec-save-btn ${isSaved ? "is-saved" : ""}`}
-                        onClick={() => setSavedTools(toggleSavedTool(tool.name))}
+                        onClick={() => toggleSave(tool.name)}
                         aria-label={isSaved ? `Unsave ${tool.name}` : `Save ${tool.name}`}
                         aria-pressed={isSaved}
                       >

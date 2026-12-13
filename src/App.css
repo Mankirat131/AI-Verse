@@ -1551,8 +1551,7 @@ select:focus-visible {
   }
 }
 
-
- Theme */
+/* Theme */
 .app {
   --bg: #160b0d;
   --card: #241417;

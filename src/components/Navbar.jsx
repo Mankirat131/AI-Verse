@@ -4,9 +4,9 @@ function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-inner">
-        <a href="/" className="logo">
+        <Link to="/" className="logo">
           <span>◇</span> AI-VERSE
-        </a>
+        </Link>
 
         <div className="nav-links">
           <Link to="/">Discover</Link>
@@ -18,7 +18,7 @@ function Navbar() {
         </div>
 
         <div className="nav-actions">
-          <button className="search">⌕</button>
+          <Link to="/search" className="search" aria-label="Search tools">⌕</Link>
           <Link to="/login" className="login">Log in</Link>
           <Link to="/search" className="cta">Explore AI</Link>
         </div>

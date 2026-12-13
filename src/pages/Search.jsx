@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import tools, { getToolLink } from "../data/tools";
 import { logSearch, logToolOpen } from "../components/util/activityTracker";
 import { matchCategories } from "../components/util/categoryKeywords";
@@ -146,8 +147,10 @@ function Search() {
 
                   <div className="tool-info">
                     <div className="tool-title-row">
-                      <h3>{tool.name}</h3>
-                      <span className="tool-rating">★ {tool.rating}</span>
+                      <h3>
+                        <Link to={`/tools/${tool.id}`} style={{ color: "inherit" }}>{tool.name}</Link>
+                      </h3>
+                      {tool.rating && <span className="tool-rating">★ {tool.rating}</span>}
                     </div>
                     <p>{tool.description}</p>
                     <span className="tool-category">{tool.category}</span>

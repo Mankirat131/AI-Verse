@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import Reveal from './Reveal.jsx';
 import './CategorySection.css';
 import categories from '../../data/categories';
+import tools from '../../data/tools';
 
 
 const icons = {
@@ -49,8 +51,8 @@ function CategorySection() {
           {categories.map((category, index) => (
             <Reveal key={category.id} delay={index * 60}>
               {/* Extra classes mark featured blocks / alternate icon styles */}
-              <a
-                href="#"
+              <Link
+                to={`/categories?category=${category.name}`}
                 className={[
                   'category-card',
                   category.featured ? 'category-card--featured' : '',
@@ -58,10 +60,6 @@ function CategorySection() {
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                onClick={(event) => {
-                  event.preventDefault(); 
-                  console.log('Category clicked:', category.name);
-                }}
               >
                 <span className="category-icon">{icons[category.id]}</span>
                 <span className="category-text">
@@ -82,9 +80,9 @@ function CategorySection() {
                     </svg>
                   </span>
                   <span className="category-description">{category.description}</span>
-                  <span className="category-count">{category.toolCount}</span>
+                  <span className="category-count">{tools.filter((tool) => tool.category === category.name).length} tools</span>
                 </span>
-              </a>
+              </Link>
             </Reveal>
           ))}
         </div>

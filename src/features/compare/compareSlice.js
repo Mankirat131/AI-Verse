@@ -5,10 +5,17 @@ const loadSavedComparisons = () => {
     try {
         const saved = localStorage.getItem("savedComparisons");
         return saved ? JSON.parse(saved) : [];
-    } catch (error) {
+    } catch {
         return [];
     }
 };
+
+// Same tools in any order = same comparison
+const comparisonKey = (item) =>
+    [...(item.toolIds || [item.tool1Id, item.tool2Id])].sort().join("|");
+
+export const isSameComparison = (a, b) =>
+    comparisonKey(a) === comparisonKey(b);
 
 const compareSlice = createSlice({
     name: "compare",
@@ -21,12 +28,8 @@ const compareSlice = createSlice({
         saveComparison: (state, action) => {
             const comparison = action.payload;
 
-            const alreadyExists = state.savedComparisons.some(
-                (item) =>
-                    (item.tool1Id === comparison.tool1Id &&
-                    item.tool2Id === comparison.tool2Id) ||
-                    (item.tool1Id === comparison.tool2Id &&
-                    item.tool2Id === comparison.tool1Id)
+            const alreadyExists = state.savedComparisons.some((item) =>
+                isSameComparison(item, comparison)
             );
 
             if (!alreadyExists) {
