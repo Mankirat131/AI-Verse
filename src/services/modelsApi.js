@@ -31,7 +31,7 @@ export async function fetchModels({
   sort = "trendingScore",
   limit = 12,
   signal,
-}) {
+} = {}) {
   const params = new URLSearchParams({
     sort,
     direction: "-1",
