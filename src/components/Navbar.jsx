@@ -13,6 +13,7 @@ function Navbar() {
           <Link to="/search">🔍 Search </Link>
           <Link to="/categories">Categories</Link>
           <Link to="/compare">Compare</Link>
+           <Link to="/models">Models</Link>
           <Link to="/recommendations">Recommendations</Link>
         </div>
 
