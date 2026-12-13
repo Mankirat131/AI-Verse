@@ -29,12 +29,12 @@ function ToolCard({ tool, onRemove }) {
 
       <div className="compare-tool-info">
         <span>Pricing</span>
-        <p>{tool.pricing}</p>
+        <p>{tool.pricing || "Check website"}</p>
       </div>
 
       <div className="compare-tool-info">
         <span>Description</span>
-        <p>{tool.blurb}</p>
+        <p>{tool.description}</p>
       </div>
 
       <div className="compare-tool-actions">
@@ -120,9 +120,9 @@ function Compare() {
       }
 
       // Description Score
-      if (tool.blurb && tool.blurb.length > 50) {
+      if (tool.description && tool.description.length > 50) {
         score += 30;
-      } else if (tool.blurb && tool.blurb.length > 0) {
+      } else if (tool.description && tool.description.length > 0) {
         score += 20;
       } else {
         score += 10;
@@ -420,7 +420,7 @@ function Compare() {
 
                   {compareTools.map((tool) => (
                     <td key={tool.id}>
-                      {tool.pricing || "Not available"}
+                      {tool.pricing || "Check website"}
                     </td>
                   ))}
 
@@ -432,7 +432,7 @@ function Compare() {
 
                   {compareTools.map((tool) => (
                     <td key={tool.id}>
-                      {tool.blurb || "Not available"}
+                      {tool.description || "Not available"}
                     </td>
                   ))}
 

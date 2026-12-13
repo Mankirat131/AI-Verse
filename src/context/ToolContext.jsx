@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ToolContext } from "./useTools";
     export function ToolProvider({ children }) {
 
@@ -44,20 +44,20 @@ import { ToolContext } from "./useTools";
     }, [savedNames]);
 
     // Toggle Favourite
-    function toggleSave(name) {
+    const toggleSave = useCallback((name) => {
         setSavedNames((previous) =>
         previous.includes(name)
             ? previous.filter((item) => item !== name)
             : [...previous, name]
         );
-    }
+    }, []);
 
     function clearSaved() {
         setSavedNames([]);
     }
 
     // Add or Remove Comparison Tool
-    function toggleCompare(tool) {
+    const toggleCompare = useCallback((tool) => {
         setCompareTools((previous) => {
 
         const exists = previous.some(
@@ -76,7 +76,7 @@ import { ToolContext } from "./useTools";
 
         return previous;
         });
-    }
+    }, []);
 
     // Remove Tool from Comparison Cart
     function removeFromCompare(id) {
