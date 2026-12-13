@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ToolProvider, useTools } from "../context/ToolContext";
+import { useNavigate } from "react-router-dom";
+import { useTools } from "../context/ToolContext";
 import "../App.css";
 
 /* ============================================================
@@ -295,8 +296,7 @@ const TOOLS = [
   },
 ];
 
-/* ============================================================
-     2. SMALL COMPONENTS
+/* ============================================================ 2. SMALL COMPONENTS
    ============================================================ */
 
 function CategoryPill({ category, active, onClick }) {
@@ -342,7 +342,7 @@ function ToolCard({
         <div className="tool-actions">
           <button
             className={isComparing ? "icon-button active" : "icon-button"}
-            onClick={() => onToggleCompare(tool.id)}
+            onClick={() => onToggleCompare(tool)}
           >
             {isComparing ? "Comparing" : "Compare"}
           </button>
@@ -418,6 +418,7 @@ function AIToolsDirectoryContent() {
   const [view, setView] = useState("home");
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [showCompare, setShowCompare] = useState(false);
+  const navigate = useNavigate();
 
   // Context API se shared state
   const {
@@ -579,12 +580,12 @@ function AIToolsDirectoryContent() {
       {/* Floating comparison button */}
       {compareIds.length > 0 && (
         <div className="compare-tray">
-          <button
-            className="compare-tray-button"
-            onClick={() => setShowCompare(true)}
-          >
-            Compare {compareIds.length}/{MAX_COMPARE}
-          </button>
+            <button
+    className="compare-tray-button"
+    onClick={() => navigate("/compare")}
+  >
+    Compare {compareIds.length}/{MAX_COMPARE}
+  </button>
         </div>
       )}
 
@@ -605,9 +606,5 @@ function AIToolsDirectoryContent() {
    ============================================================ */
 
 export default function AIToolsDirectory() {
-  return (
-    <ToolProvider>
-      <AIToolsDirectoryContent />
-    </ToolProvider>
-  );
+  return <AIToolsDirectoryContent />;
 }

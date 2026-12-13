@@ -1,310 +1,531 @@
+import React, { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useTools } from "../context/ToolContext";
 
 import {
   saveComparison,
   removeComparison,
 } from "../features/compare/compareSlice";
-import React, { useState } from "react";
 
-const aiTools = [
-  {
-    id: 1,
-    name: "ChatGPT",
-    type: "Free / Paid",
-    rating: 4.5,
-    mainUse: "General chatting, writing, coding help, brainstorming",
-    extra: "Useful for a wide range of everyday tasks.",
-  },
-  {
-    id: 2,
-    name: "Claude",
-    type: "Free / Paid",
-    rating: 4.6,
-    mainUse: "Long document analysis, coding, and writing",
-    extra: "Useful for working with lengthy documents.",
-  },
-  {
-    id: 3,
-    name: "Gemini",
-    type: "Free / Paid",
-    rating: 4.3,
-    mainUse: "Research, coding, and image tasks",
-    extra: "Integrates with supported Google services.",
-  },
-  {
-    id: 4,
-    name: "GitHub Copilot",
-    type: "Free / Paid plans",
-    rating: 4.4,
-    mainUse: "Code autocomplete and code generation",
-    extra: "Works with supported code editors.",
-  },
-  {
-    id: 5,
-    name: "Midjourney",
-    type: "Paid",
-    rating: 4.7,
-    mainUse: "AI image generation and digital art",
-    extra: "Creates images from text prompts.",
-  },
-];
-
-// Reusable ToolCard component
-function ToolCard({ tool }) {
-  if (!tool) {
-    return (
-      <article className="tool-card empty">
-        <h2>Select an AI Tool</h2>
-        <p>Select a tool above to view its details.</p>
-      </article>
-    );
-  }
-
+// Reusable Tool Card
+function ToolCard({ tool, onRemove }) {
   return (
-    <article className="tool-card">
+    <article className="compare-tool-card">
+
+      <div className="compare-tool-top">
+        <span className="compare-tool-category">
+          {tool.category}
+        </span>
+
+        <span className="compare-tool-badge">
+          AI TOOL
+        </span>
+      </div>
+
       <h2>{tool.name}</h2>
 
-      <p>
-        <strong>Category:</strong> {tool.name === "Midjourney"
-          ? "Image Generation"
-          : tool.name === "GitHub Copilot"
-          ? "Coding"
-          : "AI Assistant"}
-      </p>
+      <div className="compare-tool-divider"></div>
 
-      <p>
-        <strong>Pricing:</strong> {tool.type}
-      </p>
+      <div className="compare-tool-info">
+        <span>Pricing</span>
+        <p>{tool.pricing}</p>
+      </div>
 
-      <p>
-        <strong>Rating:</strong> ⭐ {tool.rating} / 5
-      </p>
+      <div className="compare-tool-info">
+        <span>Description</span>
+        <p>{tool.blurb}</p>
+      </div>
 
-      <p>
-        <strong>Mainly used for:</strong> {tool.mainUse}
-      </p>
+      <div className="compare-tool-actions">
 
-      <p>
-        <strong>Features:</strong> {tool.extra}
-      </p>
+        <a
+          href={tool.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Visit Website ↗
+        </a>
+
+        <button
+          type="button"
+          onClick={() => onRemove(tool.id)}
+        >
+          Remove
+        </button>
+
+      </div>
+
     </article>
   );
 }
 
-// Main Compare component
+// Main Compare Component
 function Compare() {
-  const [tool1Id, setTool1Id] = useState("");
-  const [tool2Id, setTool2Id] = useState("");
 
-  // State for saved comparisons
+  const {
+    compareTools,
+    removeFromCompare,
+    MAX_COMPARE,
+  } = useTools();
+
   const dispatch = useDispatch();
 
-const savedComparisons = useSelector(
-  (state) => state.compare.savedComparisons
-);
+  const savedComparisons = useSelector(
+    (state) => state.compare.savedComparisons
+  );
 
-  // State for loading and messages
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-
-  // State for the suggestion form
   const [suggestion, setSuggestion] = useState("");
-  
 
-  const tool1 = aiTools.find(
-    (tool) => tool.id === Number(tool1Id)
-  );
+  // Restore comparison visibility
+  const [showComparison, setShowComparison] = useState(() => {
+    const savedState = localStorage.getItem("showComparison");
 
-  const tool2 = aiTools.find(
-    (tool) => tool.id === Number(tool2Id)
-  );
+    return savedState === "true";
+  });
 
-  // Handle comparison
+  // Smart Overall Recommendation
+  function getBestTool() {
+
+    if (compareTools.length < 2) {
+      return null;
+    }
+
+    const scoredTools = compareTools.map((tool) => {
+
+      let score = 0;
+
+      // Pricing Score
+      const pricing = (tool.pricing || "").toLowerCase();
+
+      if (pricing.includes("freemium")) {
+        score += 35;
+      } else if (pricing.includes("free")) {
+        score += 40;
+      } else if (
+        pricing.includes("paid") ||
+        pricing.includes("subscription")
+      ) {
+        score += 25;
+      } else {
+        score += 15;
+      }
+
+      // Category Score
+      if (tool.category && tool.category.trim()) {
+        score += 30;
+      }
+
+      // Description Score
+      if (tool.blurb && tool.blurb.length > 50) {
+        score += 30;
+      } else if (tool.blurb && tool.blurb.length > 0) {
+        score += 20;
+      } else {
+        score += 10;
+      }
+
+      return {
+        ...tool,
+        score,
+      };
+
+    });
+
+    scoredTools.sort((a, b) => b.score - a.score);
+
+    return scoredTools[0];
+  }
+
+  const bestTool = getBestTool();
+
+  // Persist comparison visibility
+  useEffect(() => {
+
+    localStorage.setItem(
+      "showComparison",
+      JSON.stringify(showComparison)
+    );
+
+  }, [showComparison]);
+
+  // Hide comparison if fewer than 2 tools remain
+  useEffect(() => {
+
+    if (compareTools.length < 2) {
+      setShowComparison(false);
+    }
+
+  }, [compareTools.length]);
+
+  // Compare Tools
   function handleCompare() {
+
     setError("");
     setMessage("");
 
-    if (!tool1 || !tool2) {
-      setError("Please select both AI tools.");
-      return;
-    }
-
-    if (tool1.id === tool2.id) {
-      setError("Please select two different AI tools.");
+    if (compareTools.length < 2) {
+      setError("Please add at least two AI tools from Categories.");
       return;
     }
 
     setLoading(true);
 
-    // Simulate an asynchronous operation
     setTimeout(() => {
+
       setLoading(false);
-      setMessage(
-        `${tool1.name} and ${tool2.name} are ready to compare!`
-      );
+      setShowComparison(true);
+
+      const names = compareTools
+        .map((tool) => tool.name)
+        .join(", ");
+
+      setMessage(`${names} are ready to compare!`);
+
     }, 500);
   }
 
-  // Save comparison
-function handleSaveComparison() {
-  if (!tool1 || !tool2) {
-    setError("Please select both tools before saving.");
-    return;
-  }
+  // Save Comparison
+  function handleSaveComparison() {
 
-  if (tool1.id === tool2.id) {
-    setError("Please select two different tools.");
-    return;
-  }
+    if (compareTools.length < 2) {
+      setError("Please add at least two tools before saving.");
+      setMessage("");
+      return;
+    }
 
-  const alreadySaved = savedComparisons.some(
-    (item) =>
-      (item.tool1Id === tool1.id &&
-        item.tool2Id === tool2.id) ||
-      (item.tool1Id === tool2.id &&
-        item.tool2Id === tool1.id)
-  );
+    const newComparison = {
+      id: Date.now(),
+      tool1Id: compareTools[0].id,
+      tool2Id: compareTools[1].id,
+      tool1Name: compareTools[0].name,
+      tool2Name: compareTools[1].name,
+      toolIds: compareTools.map((tool) => tool.id),
+      toolNames: compareTools.map((tool) => tool.name),
+    };
 
-  if (alreadySaved) {
-    setMessage("This comparison is already saved.");
+    dispatch(saveComparison(newComparison));
+
+    setMessage("Comparison saved successfully!");
     setError("");
-    return;
   }
 
-  const newComparison = {
-    id: Date.now(),
-    tool1Id: tool1.id,
-    tool2Id: tool2.id,
-    tool1Name: tool1.name,
-    tool2Name: tool2.name,
-  };
+  // Remove Tool
+  function handleRemoveTool(id) {
 
-  dispatch(saveComparison(newComparison));
+    removeFromCompare(id);
 
-  setMessage("Comparison saved successfully!");
-  setError("");
-}
+    setShowComparison(false);
+    setMessage("Tool removed from comparison cart.");
+    setError("");
+  }
 
-  // Remove a saved comparison
+  // Remove Saved Comparison
   function handleRemoveComparison(id) {
-  dispatch(removeComparison(id));
 
-  setMessage("Saved comparison removed.");
-  setError("");
-}
+    dispatch(removeComparison(id));
 
-  // Handle suggestion form
+    setMessage("Saved comparison removed.");
+    setError("");
+  }
+
+  // Suggest AI Tool
   function handleSuggestionSubmit(event) {
+
     event.preventDefault();
 
     const trimmedSuggestion = suggestion.trim();
 
     if (!trimmedSuggestion) {
       setError("Please enter an AI tool name.");
-      setMessage("");
       return;
     }
 
     setError("");
+
     setMessage(
-      `Thank you! Your suggestion "${trimmedSuggestion}" has been received for this session.`
+      `Thank you! Your suggestion "${trimmedSuggestion}" has been received.`
     );
 
     setSuggestion("");
   }
 
   return (
+
     <main className="compare-container">
 
-      {/* Header */}
+      {/* Page Header */}
       <header className="compare-header">
-        <h1>Compare AI Tools</h1>
+
+        <span className="compare-eyebrow">
+          MAKE THE RIGHT CHOICE
+        </span>
+
+        <h1>
+          Compare AI <span>Tools</span>
+        </h1>
 
         <p className="subtitle">
-          Select two AI tools to compare their features,
-          pricing, and ratings.
+          Explore, evaluate and compare your favourite AI tools.
+          Find the perfect solution for your needs.
         </p>
+
       </header>
 
-      {/* Tool Selectors */}
+      {/* Comparison Cart */}
       <section className="selectors-section">
-        <div className="selector-item">
-          <label htmlFor="tool1-select">
-            First AI Tool
-          </label>
 
-          <select
-            id="tool1-select"
-            value={tool1Id}
-            onChange={(event) => {
-              setTool1Id(event.target.value);
-              setError("");
-              setMessage("");
-            }}
-          >
-            <option value="">-- Select Tool 1 --</option>
+        <div className="compare-section-heading">
 
-            {aiTools.map((tool) => (
-              <option
-                key={tool.id}
-                value={tool.id}
-                disabled={String(tool.id) === tool2Id}
-              >
-                {tool.name}
-              </option>
-            ))}
-          </select>
+          <div>
+
+            <span className="compare-eyebrow">
+              YOUR SELECTION
+            </span>
+
+            <h2>Your Comparison Cart</h2>
+
+            <p>
+              Select up to {MAX_COMPARE} tools to compare.
+            </p>
+
+          </div>
+
+          <div className="compare-count">
+            {compareTools.length}
+            <span> / {MAX_COMPARE}</span>
+          </div>
+
         </div>
 
-        <span className="vs">VS</span>
+        {compareTools.length === 0 ? (
 
-        <div className="selector-item">
-          <label htmlFor="tool2-select">
-            Second AI Tool
-          </label>
+          <div className="compare-empty">
 
-          <select
-            id="tool2-select"
-            value={tool2Id}
-            onChange={(event) => {
-              setTool2Id(event.target.value);
-              setError("");
-              setMessage("");
-            }}
-          >
-            <option value="">-- Select Tool 2 --</option>
+            <div className="compare-empty-icon">
+              ⚖
+            </div>
 
-            {aiTools.map((tool) => (
-              <option
+            <h3>Your comparison cart is empty</h3>
+
+            <p>
+              Head over to Categories and add AI tools
+              that you want to compare.
+            </p>
+
+          </div>
+
+        ) : (
+
+          <div className="cards-wrapper">
+
+            {compareTools.map((tool) => (
+
+              <ToolCard
                 key={tool.id}
-                value={tool.id}
-                disabled={String(tool.id) === tool1Id}
-              >
-                {tool.name}
-              </option>
+                tool={tool}
+                onRemove={handleRemoveTool}
+              />
+
             ))}
-          </select>
-        </div>
+
+          </div>
+
+        )}
+
       </section>
 
       {/* Action Buttons */}
-      <div className="action-buttons">
-        <button type="button" onClick={handleCompare}>
-          Compare Tools
-        </button>
+      {compareTools.length >= 2 && (
 
-        <button
-          type="button"
-          onClick={handleSaveComparison}
-        >
-          Save Comparison
-        </button>
-      </div>
+        <div className="action-buttons">
 
-      {/* Loading, Error, and Success Messages */}
+          <button
+            type="button"
+            className="compare-primary-btn"
+            onClick={handleCompare}
+          >
+            Compare Tools →
+          </button>
+
+          <button
+            type="button"
+            className="compare-secondary-btn"
+            onClick={handleSaveComparison}
+          >
+            ♡ Save Comparison
+          </button>
+
+        </div>
+
+      )}
+
+      {/* Side-by-Side Comparison Table */}
+      {showComparison && compareTools.length >= 2 && (
+
+        <section className="comparison-table-section">
+
+          <span className="compare-eyebrow">
+            DETAILED ANALYSIS
+          </span>
+
+          <h2>Side-by-Side Comparison</h2>
+
+          <p className="compare-section-description">
+            Compare the features of your selected AI tools.
+          </p>
+
+          <div className="comparison-table-wrapper">
+
+            <table className="comparison-table">
+
+              <thead>
+
+                <tr>
+
+                  <th>Features</th>
+
+                  {compareTools.map((tool) => (
+                    <th key={tool.id}>
+                      {tool.name}
+                    </th>
+                  ))}
+
+                </tr>
+
+              </thead>
+
+              <tbody>
+
+                <tr>
+
+                  <th>Category</th>
+
+                  {compareTools.map((tool) => (
+                    <td key={tool.id}>
+                      {tool.category || "Not available"}
+                    </td>
+                  ))}
+
+                </tr>
+
+                <tr>
+
+                  <th>Pricing</th>
+
+                  {compareTools.map((tool) => (
+                    <td key={tool.id}>
+                      {tool.pricing || "Not available"}
+                    </td>
+                  ))}
+
+                </tr>
+
+                <tr>
+
+                  <th>Description</th>
+
+                  {compareTools.map((tool) => (
+                    <td key={tool.id}>
+                      {tool.blurb || "Not available"}
+                    </td>
+                  ))}
+
+                </tr>
+
+                <tr>
+
+                  <th>Website</th>
+
+                  {compareTools.map((tool) => (
+                    <td key={tool.id}>
+
+                      <a
+                        href={tool.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Visit Website ↗
+                      </a>
+
+                    </td>
+                  ))}
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </section>
+
+      )}
+
+      {/* Smart Recommendation */}
+      {showComparison && bestTool && (
+
+        <section className="smart-recommendation">
+
+          <span className="compare-eyebrow">
+            SMART ANALYSIS
+          </span>
+
+          <h2>🏆 Our Top Recommendation</h2>
+
+          <div className="recommendation-card">
+
+            <div className="recommendation-icon">
+              ✨
+            </div>
+
+            <div className="recommendation-content">
+
+              <span className="recommendation-label">
+                BEST OVERALL MATCH
+              </span>
+
+              <h3>{bestTool.name}</h3>
+
+              <p>
+                Based on the available pricing,
+                category and description information,
+                this tool received the highest overall score.
+              </p>
+
+              <div className="recommendation-score">
+                Score: {bestTool.score}/100
+              </div>
+
+              <a
+                href={bestTool.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Explore Tool ↗
+              </a>
+
+            </div>
+
+          </div>
+
+          <p className="recommendation-note">
+            Recommendation is generated using a rule-based
+            scoring system.
+          </p>
+
+        </section>
+
+      )}
+
+      {/* Messages */}
       {loading && (
-        <p role="status">Loading comparison...</p>
+        <p className="compare-message">
+          Preparing your comparison...
+        </p>
       )}
 
       {error && (
@@ -319,70 +540,108 @@ function handleSaveComparison() {
         </p>
       )}
 
-      {/* Comparison Cards */}
-      <section className="cards-wrapper">
-        <ToolCard tool={tool1} />
-        <ToolCard tool={tool2} />
-      </section>
-
       {/* Saved Comparisons */}
       <section className="saved-section">
+
+        <span className="compare-eyebrow">
+          YOUR COLLECTION
+        </span>
+
         <h2>Saved Comparisons</h2>
 
-        {savedComparisons.length === 0 ? (
-          <p>No saved comparisons yet.</p>
-        ) : (
-          savedComparisons.map((item) => (
-            <article className="saved-item" key={item.id}>
-              <p>
-                {item.tool1Name} VS {item.tool2Name}
-              </p>
+        <p className="compare-section-description">
+          Quickly access your previously saved comparisons.
+        </p>
 
-              <button
-                type="button"
-                onClick={() =>
-                  handleRemoveComparison(item.id)
-                }
-              >
-                Remove
-              </button>
-            </article>
-          ))
+        {savedComparisons.length === 0 ? (
+
+          <div className="saved-empty">
+            No saved comparisons yet.
+          </div>
+
+        ) : (
+
+          <div className="saved-list">
+
+            {savedComparisons.map((item) => (
+
+              <article className="saved-item" key={item.id}>
+
+                <div>
+
+                  <span className="saved-item-label">
+                    SAVED COMPARISON
+                  </span>
+
+                  <p>
+                    {(item.toolNames || [
+                      item.tool1Name,
+                      item.tool2Name,
+                    ]).join(" VS ")}
+                  </p>
+
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleRemoveComparison(item.id)}
+                >
+                  Remove
+                </button>
+
+              </article>
+
+            ))}
+
+          </div>
+
         )}
+
       </section>
 
-      {/* Suggest an AI Tool Form */}
+      {/* Suggest AI Tool */}
       <section className="suggestion-section">
-        <h2>Suggest an AI Tool</h2>
 
-        <p>
-          Know an AI tool that should be added to our list?
-          Suggest it below.
+        <span className="compare-eyebrow">
+          HELP US GROW
+        </span>
+
+        <h2>Missing an AI Tool?</h2>
+
+        <p className="compare-section-description">
+          Know an AI tool that deserves to be here?
+          Share your suggestion with us.
         </p>
 
         <form onSubmit={handleSuggestionSubmit}>
+
           <label htmlFor="suggestion">
             AI Tool Name
           </label>
 
-          <input
-            id="suggestion"
-            type="text"
-            value={suggestion}
-            onChange={(event) =>
-              setSuggestion(event.target.value)
-            }
-            placeholder="Enter AI tool name"
-            required
-          />
+          <div className="suggestion-input-wrapper">
 
-          <button type="submit">
-            Submit Suggestion
-          </button>
+            <input
+              id="suggestion"
+              type="text"
+              value={suggestion}
+              onChange={(event) => setSuggestion(event.target.value)}
+              placeholder="Enter AI tool name..."
+              required
+            />
+
+            <button type="submit">
+              Submit Suggestion →
+            </button>
+
+          </div>
+
         </form>
+
       </section>
 
     </main>
+
   );
 }
 
