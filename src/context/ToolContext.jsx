@@ -1,12 +1,5 @@
-import {
-    createContext,
-    useContext,
-    useState,
-    useEffect,
-    } from "react";
-
-    const ToolContext = createContext();
-
+import { useState, useEffect } from "react";
+import { ToolContext } from "./useTools";
     export function ToolProvider({ children }) {
 
     // Load comparison cart from localStorage
@@ -20,9 +13,9 @@ import {
         }
     });
 
-    const [savedIds, setSavedIds] = useState(() => {
+    const [savedNames, setSavedNames] = useState(() => {
         try {
-        const savedItems = localStorage.getItem("savedIds");
+        const savedItems = localStorage.getItem("aiverse_saved");
         return savedItems ? JSON.parse(savedItems) : [];
         } catch (error) {
         console.error("Error loading saved tools:", error);
@@ -45,18 +38,22 @@ import {
     // Save favourite tools whenever they change
     useEffect(() => {
         localStorage.setItem(
-        "savedIds",
-        JSON.stringify(savedIds)
+        "aiverse_saved",
+        JSON.stringify(savedNames)
         );
-    }, [savedIds]);
+    }, [savedNames]);
 
     // Toggle Favourite
-    function toggleSave(id) {
-        setSavedIds((previous) =>
-        previous.includes(id)
-            ? previous.filter((item) => item !== id)
-            : [...previous, id]
+    function toggleSave(name) {
+        setSavedNames((previous) =>
+        previous.includes(name)
+            ? previous.filter((item) => item !== name)
+            : [...previous, name]
         );
+    }
+
+    function clearSaved() {
+        setSavedNames([]);
     }
 
     // Add or Remove Comparison Tool
@@ -91,10 +88,11 @@ import {
     return (
         <ToolContext.Provider
         value={{
-            savedIds,
+            savedNames,
             compareIds,
             compareTools,
             toggleSave,
+            clearSaved,
             toggleCompare,
             removeFromCompare,
             MAX_COMPARE,
@@ -103,17 +101,4 @@ import {
         {children}
         </ToolContext.Provider>
     );
-    }
-
-    export function useTools() {
-
-    const context = useContext(ToolContext);
-
-    if (!context) {
-        throw new Error(
-        "useTools must be used inside ToolProvider"
-        );
-    }
-
-    return context;
     }

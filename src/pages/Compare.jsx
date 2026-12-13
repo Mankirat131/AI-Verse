@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { useTools } from "../context/ToolContext";
+import { useTools } from "../context/useTools";
 
 import {
   saveComparison,
   removeComparison,
+  isSameComparison,
 } from "../features/compare/compareSlice";
 
 // Reusable Tool Card
@@ -152,13 +153,9 @@ function Compare() {
   }, [showComparison]);
 
   // Hide comparison if fewer than 2 tools remain
-  useEffect(() => {
-
-    if (compareTools.length < 2) {
-      setShowComparison(false);
-    }
-
-  }, [compareTools.length]);
+  if (showComparison && compareTools.length < 2) {
+    setShowComparison(false);
+  }
 
   // Compare Tools
   function handleCompare() {
@@ -205,6 +202,12 @@ function Compare() {
       toolIds: compareTools.map((tool) => tool.id),
       toolNames: compareTools.map((tool) => tool.name),
     };
+
+    if (savedComparisons.some((item) => isSameComparison(item, newComparison))) {
+      setMessage("This comparison is already saved.");
+      setError("");
+      return;
+    }
 
     dispatch(saveComparison(newComparison));
 

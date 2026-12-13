@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useTools } from "../context/ToolContext";
+import { useTools } from "../context/useTools";
 import "../App.css";
 
 /* ============================================================
@@ -349,7 +349,7 @@ function ToolCard({
 
           <button
             className={isSaved ? "icon-button active" : "icon-button"}
-            onClick={() => onToggleSave(tool.id)}
+            onClick={() => onToggleSave(tool.name)}
           >
             {isSaved ? "Saved" : "Save"}
           </button>
@@ -422,7 +422,7 @@ function AIToolsDirectoryContent() {
 
   // Context API se shared state
   const {
-    savedIds,
+    savedNames,
     compareIds,
     toggleSave,
     toggleCompare,
@@ -440,7 +440,7 @@ function AIToolsDirectoryContent() {
   );
 
   const savedTools = TOOLS.filter((tool) =>
-    savedIds.includes(tool.id)
+    savedNames.includes(tool.name)
   );
 
   const compareTools = TOOLS.filter((tool) =>
@@ -486,7 +486,7 @@ function AIToolsDirectoryContent() {
             className={view === "saved" ? "saved-button active" : "saved-button"}
             onClick={() => setView("saved")}
           >
-            Saved ({savedIds.length})
+            Saved ({savedTools.length})
           </button>
         </div>
       </header>
@@ -566,7 +566,7 @@ function AIToolsDirectoryContent() {
                   key={tool.id}
                   tool={tool}
                   categoryName={getCategoryName(tool.category)}
-                  isSaved={savedIds.includes(tool.id)}
+                  isSaved={savedNames.includes(tool.name)}
                   isComparing={compareIds.includes(tool.id)}
                   onToggleSave={toggleSave}
                   onToggleCompare={toggleCompare}

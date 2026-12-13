@@ -144,23 +144,3 @@ export function clearActivity() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(SAVED_KEY);
 }
-
-// ---------- Saved / favourite tools ----------
-
-export function getSavedTools() {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-// Adds the tool if it isn't saved, removes it if it is. Returns the new list.
-export function toggleSavedTool(toolName) {
-  const saved = getSavedTools();
-  const next = saved.includes(toolName)
-    ? saved.filter((name) => name !== toolName)
-    : [...saved, toolName];
-  localStorage.setItem(SAVED_KEY, JSON.stringify(next));
-  return next;
-}
