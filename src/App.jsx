@@ -9,6 +9,7 @@ import Recommendations from "./pages/Recommendations.jsx";
 import Search from "./pages/Search.jsx";
 import Login from "./pages/Login.jsx";
 import { finishToolVisit } from "./components/util/activityTracker";
+import Models from "./pages/Models.jsx";
 
 function App() {
   // When the user returns from a tool's tab, record how long they were away (on any page)
@@ -33,6 +34,7 @@ function App() {
         <Route path="/categories" element={<Categories />} />
         <Route path="/compare" element={<Compare />} />
         <Route path="/recommendations" element={<Recommendations />} />
+        <Route path="/models" element={<Models />} />
         <Route path="/login" element={<Login />} />
       </Routes>
     </BrowserRouter>
