@@ -31,3 +31,13 @@ React, Vite, React Router, Redux Toolkit, Context API, Vitest, React Testing Lib
 - `npm run test` runs the tests
 - `npm run lint` checks code quality
 - `npm run build` creates the production build
+
+## Automated tests
+The project includes Vitest and React Testing Library tests for:
+- Hugging Face API request parameters, response normalization, HTTP/network errors and cancellation.
+- `useModels` loading, success, empty, failure, retry and request cancellation states.
+- Categories page filtering, URL-driven categories, saved tools and comparison interactions.
+- Recommendation scoring, fallback behaviour, saved-tool signals, repeat-view exclusion, profile percentages and activity ranges.
+
+Run the full suite with:
+    npm run test -- --run
