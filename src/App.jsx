@@ -1,8 +1,7 @@
-import ErrorBoundary from "./components/ErrorBoundary.jsx";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, useEffect } from "react";
 import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Navbar from "./components/Navbar.jsx";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Layout from "./components/Layout.jsx";
 import HomePage from "./components/home/HomePage.jsx";
 import { finishToolVisit } from "./components/util/activityTracker";
 
@@ -30,26 +29,29 @@ function App() {
     };
   }, []);
 
-  return (
-    <BrowserRouter>
-      <Navbar />
-      <ErrorBoundary>
-        <Suspense fallback={<p style={{ padding: "120px 20px", textAlign: "center" }}>Loading...</p>}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/search" element={<Search />} />
-            <Route path="/categories" element={<Categories />} />
-            <Route path="/tools/:toolId" element={<ToolDetail />} />
-            <Route path="/compare" element={<Compare />} />
-            <Route path="/models" element={<Models />} />
-            <Route path="/recommendations" element={<Recommendations />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </ErrorBoundary>
-    </BrowserRouter>
-  );
+ return (
+  <BrowserRouter>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="search" element={<Search />} />
+        <Route path="categories" element={<Categories />} />
+
+        {/* nested group: /tools and /tools/:toolId */}
+        <Route path="tools">
+          <Route index element={<Navigate to="/categories" replace />} />
+          <Route path=":toolId" element={<ToolDetail />} />
+        </Route>
+
+        <Route path="compare" element={<Compare />} />
+        <Route path="models" element={<Models />} />
+        <Route path="recommendations" element={<Recommendations />} />
+        <Route path="login" element={<Login />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  </BrowserRouter>
+);
 }
 
 export default App;

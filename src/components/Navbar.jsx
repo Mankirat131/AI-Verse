@@ -1,20 +1,24 @@
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from "react-router-dom";
+
+// NavLink gives us isActive, so the current page can be highlighted
+const linkClass = ({ isActive }) => (isActive ? "active" : undefined);
 
 function Navbar() {
   return (
-    <nav className="navbar">
+    <nav className="navbar" aria-label="Main navigation">
       <div className="navbar-inner">
         <Link to="/" className="logo">
           <span>◇</span> AI-VERSE
         </Link>
 
         <div className="nav-links">
-          <Link to="/">Discover</Link>
-          <Link to="/search">🔍 Search </Link>
-          <Link to="/categories">Categories</Link>
-          <Link to="/compare">Compare</Link>
-           <Link to="/models">Models</Link>
-          <Link to="/recommendations">Recommendations</Link>
+          {/* "end" stops Discover from staying active on every page */}
+          <NavLink to="/" end className={linkClass}>Discover</NavLink>
+          <NavLink to="/search" className={linkClass}>🔍 Search</NavLink>
+          <NavLink to="/categories" className={linkClass}>Categories</NavLink>
+          <NavLink to="/compare" className={linkClass}>Compare</NavLink>
+          <NavLink to="/models" className={linkClass}>Models</NavLink>
+          <NavLink to="/recommendations" className={linkClass}>Recommendations</NavLink>
         </div>
 
         <div className="nav-actions">

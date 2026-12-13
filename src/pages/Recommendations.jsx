@@ -122,6 +122,15 @@ function Recommendations() {
     [activity, savedTools, rangeDays]
   );
 
+  // Most recent Hugging Face models the user opened (no duplicates)
+  const recentModels = useMemo(() => {
+    const seen = new Set();
+    return [...activity.events]
+      .reverse()
+      .filter((e) => e.type === "model" && !seen.has(e.id) && seen.add(e.id))
+      .slice(0, 6);
+  }, [activity]);
+
   function reload() {
     setActivity(getActivityData());
   }
@@ -342,6 +351,37 @@ function Recommendations() {
               </li>
             ))}
           </ol>
+        )}
+      </section>
+
+      {/* Models explored */}
+      <section className="rec-section">
+        <h2 className="rec-heading">Models you've explored</h2>
+        {recentModels.length === 0 ? (
+          <p className="rec-muted-note">No models opened yet. Try the Models page.</p>
+        ) : (
+          <ul className="rec-list">
+            {recentModels.map((model) => (
+              <li key={model.id}>
+                <span className="rec-dot" />
+                <span className="rec-list-text">
+                  {model.name}{" "}
+                  <small>
+                    {model.author && `by ${model.author} · `}
+                    {(model.task || "other").replace(/-/g, " ")}
+                  </small>
+                </span>
+                <a
+                  className="rec-list-meta"
+                  href={`https://huggingface.co/${model.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open ↗
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

@@ -144,3 +144,15 @@ export function clearActivity() {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(SAVED_KEY);
 }
+
+
+// Call when the user opens a Hugging Face model
+export function logModelOpen(model) {
+  const activity = getActivity();
+  record(
+    activity,
+    { type: "model", id: model.id, name: model.name, author: model.author, task: model.task },
+    `Opened model ${model.name}`
+  );
+  saveActivity(activity);
+}

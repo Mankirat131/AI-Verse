@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import useDebounce from "../hooks/useDebounce";
 import useModels from "../hooks/useModels";
 import "./Models.css";
+import { logModelOpen } from "../components/util/activityTracker";
 
 const TASKS = [
   { value: "", label: "All" },
@@ -59,6 +60,7 @@ function ModelCard({ model }) {
         href={model.url}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => logModelOpen(model)}
       >
         View model →
       </a>
