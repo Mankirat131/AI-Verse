@@ -93,9 +93,7 @@ function Models() {
       <header className="mdl-header">
         <p className="mdl-eyebrow">Live from Hugging Face</p>
         <h1>Explore AI models</h1>
-        <p className="mdl-subtitle">
-          Search thousands of real, open AI models and see what's trending right now.
-        </p>
+     
       </header>
 
       <section className="mdl-controls" aria-label="Search and filters">
@@ -187,7 +185,6 @@ function Models() {
         </div>
       )}
 
-      <p className="mdl-credit">Data from the public Hugging Face Hub API.</p>
     </main>
   );
 }
