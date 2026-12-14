@@ -1,87 +1,77 @@
-// src/utils/activityTracker.js
+// src/components/util/activityTracker.js
 //
-// Simple localStorage-based activity tracker for AI-Verse.
-// No hooks, no Context — just plain functions that read/write one
-// localStorage key. Call these from your existing pages whenever
-// something happens (a tool is clicked, a search runs, a category is opened).
+// User-namespaced localStorage activity helper wrappers.
+// Delegates persistence to src/services/activityService.js and src/services/storageService.js.
 
-const STORAGE_KEY = "aiverse_activity";
+import {
+  clearLegacyGlobalStorage,
+  emptyActivityBundle,
+  fetchUserActivityBundle,
+  finishPendingToolVisit,
+  recordCategoryVisit,
+  recordSearch,
+  recordToolClick,
+  resetAllUserActivity,
+  setHiddenLogCutoff,
+  startPendingToolVisit,
+  toggleUserSavedTool,
+} from "../../services/activityService";
 
-// Shape of the data we store:
-// {
-//   toolClicks: { "ChatGPT": 3, "Claude": 1 },
-//   categoryVisits: { "Writing": 4, "Coding": 2 },
-//   searchCount: 5,
-//   recentLog: [ { message: "Viewed ChatGPT", date: "2026-08-24T..." }, ... ]
-// }
+clearLegacyGlobalStorage();
 
-function getActivity() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-
-  if (!raw) {
-    return {
-      toolClicks: {},
-      categoryVisits: {},
-      searchCount: 0,
-      recentLog: [],
-    };
-  }
-
-  return JSON.parse(raw);
+export function logToolClick(tool, userId) {
+  if (!userId || !tool?.name) return;
+  recordToolClick(userId, tool);
 }
 
-function saveActivity(activity) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(activity));
+export function finishToolVisit(userId) {
+  return finishPendingToolVisit(userId);
 }
 
-function addLogEntry(activity, message) {
-  activity.recentLog.unshift({
-    message: message,
-    date: new Date().toISOString(),
-  });
-
-  // keep only the most recent 15 entries so localStorage doesn't grow forever
-  activity.recentLog = activity.recentLog.slice(0, 15);
+export function logToolOpen(tool, userId) {
+  if (!userId || !tool?.name) return;
+  recordToolClick(userId, tool);
+  startPendingToolVisit(userId, tool);
 }
 
-// Call this whenever the user opens/clicks a tool card (Search, Home, Categories, ToolDetails)
-export function logToolClick(tool) {
-  const activity = getActivity();
-
-  activity.toolClicks[tool.name] = (activity.toolClicks[tool.name] || 0) + 1;
-  activity.categoryVisits[tool.category] =
-    (activity.categoryVisits[tool.category] || 0) + 1;
-
-  addLogEntry(activity, `Viewed ${tool.name}`);
-  saveActivity(activity);
+export function logSearch(query, userId, matchedCategories = [], matchedToolNames = []) {
+  if (!userId || !query) return;
+  recordSearch(userId, query, matchedCategories, matchedToolNames);
 }
 
-// Call this whenever the user runs a search
-export function logSearch(query) {
-  const activity = getActivity();
-
-  activity.searchCount += 1;
-  addLogEntry(activity, `Searched "${query}"`);
-
-  saveActivity(activity);
+export function logCategoryVisit(category, userId) {
+  if (!userId || !category) return;
+  recordCategoryVisit(userId, category);
 }
 
-// Call this whenever the user opens a category filter/page
-export function logCategoryVisit(category) {
-  const activity = getActivity();
-
-  activity.categoryVisits[category] = (activity.categoryVisits[category] || 0) + 1;
-  addLogEntry(activity, `Explored ${category}`);
-
-  saveActivity(activity);
+export function getActivityData(userId) {
+  if (!userId) return emptyActivityBundle();
+  return fetchUserActivityBundle(userId).data;
 }
 
-// Used by the Recommendations page to read everything at once
-export function getActivityData() {
-  return getActivity();
+export function clearRecentLog(userId) {
+  if (!userId) return;
+  setHiddenLogCutoff(userId, Date.now());
 }
 
-// Optional: useful while testing, or as a "reset my data" button
-export function clearActivity() {
-  localStorage.removeItem(STORAGE_KEY);
+export function clearActivity(userId) {
+  if (!userId) return;
+  resetAllUserActivity(userId);
+}
+
+export function getSavedTools(userId) {
+  if (!userId) return [];
+  return fetchUserActivityBundle(userId).data.savedToolNames || [];
+}
+
+export function toggleSavedTool(toolOrName, userId) {
+  if (!userId || !toolOrName) return [];
+  const tool =
+    typeof toolOrName === "string" ? { name: toolOrName } : toolOrName;
+  const current = getSavedTools(userId);
+  const currentlySaved = current.some(
+    (name) => name.toLowerCase() === tool.name.toLowerCase()
+  );
+  toggleUserSavedTool(userId, tool, currentlySaved);
+  return getSavedTools(userId);
 }

@@ -1,6 +1,9 @@
 import { useState } from "react";
-import tools from "../data/tools";
-import { logSearch, logToolClick } from "../components/util/activityTracker";
+import { Link } from "react-router-dom";
+import tools, { getToolLink } from "../data/tools";
+import { matchCategories } from "../components/util/categoryKeywords";
+import { useAuth } from "../hooks/useAuth";
+import { useActivity } from "../hooks/useActivity";
 import "./Search.css";
 
 const suggestions = [
@@ -12,23 +15,12 @@ const suggestions = [
   "Improve my productivity",
 ];
 
-const taskKeywords = {
-  Coding: ["code", "coding", "program", "programming", "debug", "developer", "website", "app"],
-  Design: ["image", "design", "logo", "ui", "visual", "presentation", "poster", "creative"],
-  Writing: ["write", "writing", "article", "blog", "essay", "content", "copy", "script"],
-  Research: ["research", "paper", "study", "summarize", "summary", "academic", "information"],
-  Video: ["video", "edit video", "movie", "reel", "caption", "animation"],
-  Productivity: ["productivity", "workflow", "task", "automate", "notes", "organize", "work"],
-};
-
 function getMatches(query) {
   const text = query.toLowerCase().trim();
 
   if (!text) return [];
 
-  const matchedCategories = Object.entries(taskKeywords)
-    .filter(([, keywords]) => keywords.some((keyword) => text.includes(keyword)))
-    .map(([category]) => category);
+  const matchedCategories = matchCategories(text);
 
   return tools.filter((tool) => {
     const searchableText = `${tool.name} ${tool.description} ${tool.category}`.toLowerCase();
@@ -41,10 +33,14 @@ function getMatches(query) {
 }
 
 function Search() {
+  const { user } = useAuth();
+  const { trackSearch, trackToolOpen, toggleSaveTool, isToolSaved } = useActivity();
+
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searched, setSearched] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [authNotice, setAuthNotice] = useState(false);
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -56,7 +52,12 @@ function Search() {
     setResults(matches);
     setSearched(true);
     setFocused(false);
-    logSearch(cleanQuery);
+    setAuthNotice(false);
+
+    if (user) {
+      const matchedToolNames = matches.slice(0, 5).map((tool) => tool.name);
+      trackSearch(cleanQuery, matchCategories(cleanQuery), matchedToolNames);
+    }
   }
 
   function handleSuggestion(suggestion) {
@@ -65,7 +66,18 @@ function Search() {
   }
 
   function handleToolClick(tool) {
-    logToolClick(tool);
+    if (user) {
+      trackToolOpen(tool);
+    }
+  }
+
+  async function handleSaveClick(tool) {
+    if (!user) {
+      setAuthNotice(true);
+      return;
+    }
+    setAuthNotice(false);
+    await toggleSaveTool(tool);
   }
 
   return (
@@ -148,35 +160,57 @@ function Search() {
             <p className="results-query">“{query.trim()}”</p>
           </div>
 
+          {authNotice && !user && (
+            <p className="finder-auth-notice" role="status">
+              <Link to="/login">Log in</Link> or <Link to="/signup">sign up</Link> to save tools and track personalized recommendations.
+            </p>
+          )}
+
           {results.length > 0 ? (
             <div className="tool-results">
-              {results.map((tool) => (
-                <article className="finder-tool-card" key={tool.id}>
-                  <div className="tool-monogram">{tool.monogram}</div>
+              {results.map((tool) => {
+                const saved = user ? isToolSaved(tool) : false;
+                return (
+                  <article className="finder-tool-card" key={tool.id}>
+                    <div className="tool-monogram">{tool.monogram}</div>
 
-                  <div className="tool-info">
-                    <div className="tool-title-row">
-                      <h3>{tool.name}</h3>
-                      <span className="tool-rating">★ {tool.rating}</span>
+                    <div className="tool-info">
+                      <div className="tool-title-row">
+                        <h3>{tool.name}</h3>
+                        <span className="tool-rating">★ {tool.rating}</span>
+                      </div>
+                      <p>{tool.description}</p>
+                      <span className="tool-category">{tool.category}</span>
                     </div>
-                    <p>{tool.description}</p>
-                    <span className="tool-category">{tool.category}</span>
-                  </div>
 
-                  <button
-                    className="tool-action"
-                    type="button"
-                    onClick={() => handleToolClick(tool)}
-                  >
-                    View Tool <span>→</span>
-                  </button>
-                </article>
-              ))}
+                    <div className="tool-card-actions">
+                      <button
+                        type="button"
+                        className={`tool-save-btn ${saved ? "is-saved" : ""}`}
+                        onClick={() => handleSaveClick(tool)}
+                        aria-label={saved ? `Unsave ${tool.name}` : `Save ${tool.name}`}
+                        aria-pressed={saved}
+                      >
+                        {saved ? "♥ Saved" : "♡ Save"}
+                      </button>
+                      <a
+                        className="tool-action"
+                        href={getToolLink(tool)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => handleToolClick(tool)}
+                      >
+                        View Tool <span>→</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="no-results">
               <span>⌕</span>
-              <h3>We couldn't find a matching tool.</h3>
+              <h3>We couldn&apos;t find a matching tool.</h3>
               <p>Try a task like coding, writing, image creation, research, or video.</p>
               <button type="button" onClick={() => setQuery("")}>Try another search</button>
             </div>

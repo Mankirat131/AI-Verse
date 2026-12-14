@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom';
 import Reveal from './Reveal.jsx';
 import './CategorySection.css';
-import categories from '../../data/categories.js';
+import categories from '../../data/categories';
+import { useAuth } from '../../hooks/useAuth.js';
+import { useActivity } from '../../hooks/useActivity.js';
 
 
 const icons = {
@@ -32,6 +35,9 @@ const icons = {
 
 
 function CategorySection() {
+  const { user } = useAuth();
+  const { trackCategoryVisit } = useActivity();
+
   return (
     <section className="categories-section">
       <div className="section-container">
@@ -49,8 +55,8 @@ function CategorySection() {
           {categories.map((category, index) => (
             <Reveal key={category.id} delay={index * 60}>
               {/* Extra classes mark featured blocks / alternate icon styles */}
-              <a
-                href="#"
+              <Link
+                to="/categories"
                 className={[
                   'category-card',
                   category.featured ? 'category-card--featured' : '',
@@ -58,12 +64,17 @@ function CategorySection() {
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                onClick={(event) => {
-                  event.preventDefault(); 
-                  console.log('Category clicked:', category.name);
+                onClick={() => {
+                  if (user) {
+                    trackCategoryVisit(category.name);
+                  }
                 }}
               >
-                <span className="category-icon">{icons[category.id]}</span>
+                <span className="category-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    {icons[category.id]}
+                  </svg>
+                </span>
                 <span className="category-text">
                   <span className="category-name">
                     {category.name}
@@ -84,7 +95,7 @@ function CategorySection() {
                   <span className="category-description">{category.description}</span>
                   <span className="category-count">{category.toolCount}</span>
                 </span>
-              </a>
+              </Link>
             </Reveal>
           ))}
         </div>

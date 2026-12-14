@@ -314,6 +314,46 @@
   margin-left: 11px;
 }
 
+.tool-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tool-save-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.tool-save-btn:hover,
+.tool-save-btn.is-saved {
+  border-color: var(--color-wine-bright);
+  color: var(--color-accent-text);
+}
+
+.finder-auth-notice {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.finder-auth-notice a {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+}
+
 .no-results {
   padding: 70px 20px;
   text-align: center;
